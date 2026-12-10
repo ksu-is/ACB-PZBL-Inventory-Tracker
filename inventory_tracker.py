@@ -219,3 +219,36 @@ def update_inventory_workbook(
         return output_path, items
     finally:
         workbook.close()
+        class InventoryTrackerApp:
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("Inventory Tracker")
+        self.root.geometry("760x500")
+        self.root.minsize(580, 360)
+
+        heading = ttk.Label(
+            root, text="Inventory Tracker", font=("TkDefaultFont", 18, "bold")
+        )
+        heading.pack(anchor="w", padx=18, pady=(18, 2))
+        ttk.Label(
+            root,
+            text="Upload an Excel stock list to see low-stock warnings and save a color-coded copy.",
+        ).pack(anchor="w", padx=18, pady=(0, 12))
+
+        ttk.Button(root, text="Upload Excel workbook", command=self.upload_workbook).pack(
+            anchor="w", padx=18, pady=(0, 12)
+        )
+
+        table_frame = ttk.Frame(root)
+        table_frame.pack(fill="both", expand=True, padx=18, pady=(0, 10))
+        table_frame.columnconfigure(0, weight=1)
+
+        headers = ttk.Frame(table_frame)
+        headers.grid(row=0, column=0, sticky="ew")
+        headers.columnconfigure(0, weight=1)
+        headers.columnconfigure(1, minsize=100)
+        headers.columnconfigure(2, minsize=150)
+        for column, title in enumerate(("Product", "Stock", "Status")):
+            ttk.Label(headers, text=title).grid(
+                row=0, column=column, sticky="w" if column == 0 else "ew", padx=4
+            )
