@@ -82,3 +82,29 @@ def find_columns(worksheet) -> Tuple[int, int, int]:
         )
         if product_column is not None and stock_column is not None:
             return row_number, product_column, stock_column
+             raise ValueError(
+        "Could not find product and stock columns. Add headers such as "
+        "'Product Name' and 'Stock' (or 'Quantity') to the first 1000 rows."
+    )
+
+
+def format_quantity(quantity: Optional[float]) -> str:
+    if quantity is None:
+        return ""
+    return str(int(quantity)) if quantity.is_integer() else str(quantity)
+
+
+def natural_sort_key(value: str) -> Tuple[Tuple[int, object], ...]:
+    return tuple(
+        (1, int(part)) if part.isdigit() else (0, part.casefold())
+        for part in re.split(r"(\d+)", value)
+    )
+
+
+def product_listing_sort_key(
+    value: str,
+) -> Tuple[bool, int, Tuple[Tuple[int, object], ...]]:
+    match = re.search(r"#\s*(\d+)", value)
+    if match is None:
+        return True, 0, natural_sort_key(value)
+    return False, int(match.group(1)), natural_sort_key(value)
