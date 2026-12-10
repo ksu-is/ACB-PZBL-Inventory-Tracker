@@ -108,3 +108,27 @@ def product_listing_sort_key(
     if match is None:
         return True, 0, natural_sort_key(value)
     return False, int(match.group(1)), natural_sort_key(value)
+def update_inventory_workbook(
+    source_path: Path, output_directory: Optional[Path] = None
+) -> Tuple[Path, List[InventoryItem]]:
+    """Create a color-coded copy of a workbook and return its inventory items."""
+    source_path = Path(source_path)
+    if source_path.suffix.lower() not in (".xlsx", ".xlsm"):
+        raise ValueError("Choose an Excel workbook with an .xlsx or .xlsm extension.")
+
+    keep_vba = source_path.suffix.lower() == ".xlsm"
+    workbook = load_workbook(source_path, keep_vba=keep_vba)
+    try:
+        worksheet = workbook.worksheets[0]
+        header_row, product_column, stock_column = find_columns(worksheet)
+        status_column = next(
+            (
+                cell.column
+                for cell in worksheet[header_row]
+                if normalize_header(cell.value) == "inventorystatus"
+            ),
+            worksheet.max_column + 1,
+        )
+        worksheet.cell(header_row, status_column, "Inventory Status")
+        status_cell = worksheet.cell(header_row, status_column)
+        status_cell.font = Font(bold=True)
