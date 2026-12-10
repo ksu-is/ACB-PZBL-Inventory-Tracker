@@ -132,3 +132,90 @@ def update_inventory_workbook(
         worksheet.cell(header_row, status_column, "Inventory Status")
         status_cell = worksheet.cell(header_row, status_column)
         status_cell.font = Font(bold=True)
+         rows_to_sort = []
+        for row_number in range(header_row + 1, worksheet.max_row + 1):
+            row_data = [
+                (
+                    cell.value,
+                    copy(cell._style),
+                    copy(cell.hyperlink),
+                    copy(cell.comment),
+                )
+                for cell in worksheet[row_number]
+            ]
+            product_value = worksheet.cell(row_number, product_column).value
+            quantity_value = worksheet.cell(row_number, stock_column).value
+            product = str(product_value).strip() if product_value is not None else ""
+            quantity_text = (
+                str(quantity_value).strip() if quantity_value is not None else ""
+            )
+            if not product and not quantity_text:
+                rows_to_sort.append((None, row_data, None))
+                continue
+            if not product:
+                raise ValueError(f"Row {row_number} has stock but no product name.")
+            if not quantity_text:
+                item = InventoryItem(product, None, "No stock number", None)
+                rows_to_sort.append((None, row_data, item))
+                continue
+            if isinstance(quantity_value, bool):
+                raise ValueError(f"Row {row_number} has no numeric stock quantity.")
+            try:
+                quantity = float(quantity_text.replace(",", ""))
+            except (TypeError, ValueError):
+                raise ValueError(
+                    f"Row {row_number} has an invalid stock quantity: "
+                    f"{quantity_value!r}."
+                ) from None
+            if not math.isfinite(quantity):
+                raise ValueError(f"Row {row_number} stock must be a finite number.")
+
+            status, color = get_stock_status(quantity)
+            item = InventoryItem(product, quantity, status, color)
+            rows_to_sort.append((quantity, row_data, item))
+
+        if not any(row[2] is not None for row in rows_to_sort):
+            raise ValueError("No inventory rows were found below the column headers.")
+
+        rows_to_sort.sort(
+            key=lambda row: product_listing_sort_key(row[2].product)
+            if row[2] is not None
+            else (True, 0, ())
+        )
+        items = [row[2] for row in rows_to_sort if row[2] is not None]
+        for row_number, (_, row_data, item) in enumerate(
+            rows_to_sort, start=header_row + 1
+        ):
+            for column, (value, style, hyperlink, comment) in enumerate(
+                row_data, start=1
+            ):
+                cell = worksheet.cell(row_number, column)
+                cell.value = value
+                cell._style = copy(style)
+                cell.hyperlink = copy(hyperlink)
+                cell.comment = copy(comment)
+
+            stock_cell = worksheet.cell(row_number, stock_column)
+            status_cell = worksheet.cell(row_number, status_column)
+            if item is None:
+                status_cell.value = None
+                stock_cell.fill = PatternFill()
+                status_cell.fill = PatternFill()
+                continue
+
+            stock_cell.fill = PatternFill()
+            status_cell.value = item.status
+            if item.color is not None:
+                status_cell.fill = PatternFill(fill_type="solid", fgColor=item.color)
+            else:
+                status_cell.fill = PatternFill()
+
+        output_directory = (
+            output_directory or Path(__file__).resolve().parent / "inventory docs"
+        )
+        output_directory.mkdir(parents=True, exist_ok=True)
+        output_path = output_directory / f"{source_path.stem}_updated{source_path.suffix}"
+        workbook.save(output_path)
+        return output_path, items
+    finally:
+        workbook.close()
