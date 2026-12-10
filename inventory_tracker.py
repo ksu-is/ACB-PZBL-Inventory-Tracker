@@ -252,3 +252,35 @@ def update_inventory_workbook(
             ttk.Label(headers, text=title).grid(
                 row=0, column=column, sticky="w" if column == 0 else "ew", padx=4
             )
+self.table_canvas = tk.Canvas(table_frame, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(
+            table_frame, orient="vertical", command=self.table_canvas.yview
+        )
+        self.table_canvas.configure(yscrollcommand=scrollbar.set)
+        self.table_canvas.grid(row=1, column=0, sticky="nsew")
+        scrollbar.grid(row=1, column=1, sticky="ns")
+        table_frame.rowconfigure(1, weight=1)
+
+        self.table_rows = ttk.Frame(self.table_canvas)
+        self.table_rows.columnconfigure(0, weight=1)
+        self.table_rows.columnconfigure(1, minsize=100)
+        self.table_rows.columnconfigure(2, minsize=150)
+        self.table_window = self.table_canvas.create_window(
+            (0, 0), window=self.table_rows, anchor="nw"
+        )
+        self.table_rows.bind(
+            "<Configure>",
+            lambda _event: self.table_canvas.configure(
+                scrollregion=self.table_canvas.bbox("all")
+            ),
+        )
+        self.table_canvas.bind(
+            "<Configure>",
+            lambda event: self.table_canvas.itemconfigure(
+                self.table_window, width=event.width
+            ),
+        )
+
+        self.message = tk.StringVar(value="Choose an Excel workbook to get started.")
+        ttk.Label(root, textvariable=self.message, wraplength=720).pack(
+            anchor="w", padx=18, pady=(0, 16)
