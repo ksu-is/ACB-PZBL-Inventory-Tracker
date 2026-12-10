@@ -284,3 +284,66 @@ self.table_canvas = tk.Canvas(table_frame, highlightthickness=0)
         self.message = tk.StringVar(value="Choose an Excel workbook to get started.")
         ttk.Label(root, textvariable=self.message, wraplength=720).pack(
             anchor="w", padx=18, pady=(0, 16)
+             def upload_workbook(self) -> None:
+        selected_path = filedialog.askopenfilename(
+            title="Select inventory workbook",
+            filetypes=[("Excel workbooks", "*.xlsx *.xlsm")],
+        )
+        if not selected_path:
+            return
+
+        try:
+            output_path, items = update_inventory_workbook(Path(selected_path))
+        except (BadZipFile, InvalidFileException, OSError, ValueError) as error:
+            messagebox.showerror(
+                "Could not update inventory", str(error), parent=self.root
+            )
+            return
+
+        for row in self.table_rows.winfo_children():
+            row.destroy()
+        for row_number, item in enumerate(items):
+            ttk.Label(self.table_rows, text=item.product, anchor="w").grid(
+                row=row_number, column=0, sticky="ew", padx=4, pady=2
+            )
+            ttk.Label(
+                self.table_rows,
+                text=format_quantity(item.quantity),
+                anchor="center",
+            ).grid(row=row_number, column=1, sticky="ew", padx=4, pady=2)
+            status_label = (
+                tk.Label(
+                    self.table_rows,
+                    text=item.status,
+                    background=f"#{item.color}",
+                    anchor="center",
+                )
+                if item.color is not None
+                else ttk.Label(
+                    self.table_rows,
+                    text=item.status,
+                    anchor="center",
+                )
+            )
+            status_label.grid(
+                row=row_number, column=2, sticky="ew", padx=4, pady=2
+            )
+
+        out_of_stock = sum(
+            item.quantity is not None and item.quantity <= 0 for item in items
+        )
+        low_stock = sum(
+            item.quantity is not None and 0 < item.quantity < 5 for item in items
+        )
+        self.message.set(
+            f"Loaded {len(items)} products. Out of stock: {out_of_stock}; "
+            f"low stock: {low_stock}. Updated copy saved to: {output_path}"
+        )
+        if out_of_stock or low_stock:
+            messagebox.showwarning(
+                "Low inventory warning",
+                f"{out_of_stock} product(s) are out of stock and "
+                f"{low_stock} product(s) have fewer than 5 units.",
+                parent=self.root,
+            )
+
