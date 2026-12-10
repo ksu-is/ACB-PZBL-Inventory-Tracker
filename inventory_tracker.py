@@ -346,4 +346,11 @@ self.table_canvas = tk.Canvas(table_frame, highlightthickness=0)
                 f"{low_stock} product(s) have fewer than 5 units.",
                 parent=self.root,
             )
+def main() -> None:
+    root = tk.Tk()
+    InventoryTrackerApp(root)
+    root.mainloop()
 
+
+if __name__ == "__main__":
+    main()
